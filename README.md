@@ -170,7 +170,7 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for responsibilities, data flow, comple
 - [x] TODO: Persist storage diagnostics across launches.
 - [x] TODO: Add a clear-storage-diagnostics recovery action.
 - [ ] TODO: Localize user-facing strings and add accessibility audits for VoiceOver, Dynamic Type, and sufficient contrast.
-- [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
+- [x] TODO: Add automated tests for widget stale snapshots and unavailable/corrupt App Group storage.
 
 ## Contributing
 
