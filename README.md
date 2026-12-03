@@ -167,7 +167,8 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for responsibilities, data flow, comple
 - [ ] TODO: Add physical-device regression coverage for simultaneous GATT observers, connection cancellation, notification subscriptions, and replay reconnection.
 - [x] TODO: Add a configurable automatic session-retention policy with 30-day, 90-day, one-year, and never options.
 - [ ] TODO: Move session indexing and cross-session queries to SQLite/GRDB when real-world data volumes exceed the JSONL design envelope.
-- [ ] TODO: Persist storage diagnostics across launches and add recovery actions.
+- [x] TODO: Persist storage diagnostics across launches.
+- [ ] TODO: Add explicit recovery actions for persisted storage diagnostics.
 - [ ] TODO: Localize user-facing strings and add accessibility audits for VoiceOver, Dynamic Type, and sufficient contrast.
 - [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
 
