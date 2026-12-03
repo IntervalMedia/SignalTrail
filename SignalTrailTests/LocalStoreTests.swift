@@ -279,6 +279,31 @@ final class LocalStoreTests: XCTestCase {
 
     let reopened = try LocalStore(rootURL: directory)
     XCTAssertEqual(reopened.storageDiagnostics(), store.storageDiagnostics())
+    try reopened.clearStorageDiagnostics()
+    XCTAssertEqual(reopened.storageDiagnostics(), [])
+  }
+
+  func testModerateSessionLoadCompletesWithinTestEnvelope() throws {
+    let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
+    for index in 0..<250 {
+      let session = ScanSession(
+        id: UUID(),
+        startedAt: startedAt.addingTimeInterval(Double(index)),
+        endedAt: startedAt.addingTimeInterval(Double(index + 60)),
+        mode: .recording,
+        name: "Session \(index)",
+        detectionCount: 0,
+        uniqueDeviceCount: 0
+      )
+      try store.createSession(session)
+    }
+
+    let start = CFAbsoluteTimeGetCurrent()
+    let sessions = try store.loadSessions()
+    let elapsed = CFAbsoluteTimeGetCurrent() - start
+
+    XCTAssertEqual(sessions.count, 250)
+    XCTAssertLessThan(elapsed, 5.0, "250-session JSONL metadata load exceeded the current test envelope")
   }
 
   func testSessionRecoveryRepairsStaleCountsAndPreservesExistingEndDate() throws {

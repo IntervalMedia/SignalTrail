@@ -26,6 +26,7 @@ protocol LocalStoreProviding: AnyObject {
   func purgeAllDeviceRecords() throws
   func deleteAllLocalData() throws
   func storageDiagnostics() -> [LocalStore.StorageDiagnostic]
+  func clearStorageDiagnostics() throws
   func loadSessionsAsync(completion: @escaping (Result<[ScanSession], Error>) -> Void)
   func loadDetectionsAsync(sessionID: UUID, completion: @escaping (Result<[BLEDetection], Error>) -> Void)
 }
@@ -269,6 +270,15 @@ final class LocalStore: LocalStoreProviding {
     lock.lock()
     defer { lock.unlock() }
     return diagnosticsByFileName.values.sorted { $0.fileName < $1.fileName }
+  }
+
+  func clearStorageDiagnostics() throws {
+    lock.lock()
+    defer { lock.unlock() }
+    diagnosticsByFileName.removeAll()
+    if fileManager.fileExists(atPath: storageDiagnosticsURL.path) {
+      try fileManager.removeItem(at: storageDiagnosticsURL)
+    }
   }
 
   func loadDetections(sessionID: UUID) throws -> [BLEDetection] {

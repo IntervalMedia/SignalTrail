@@ -168,7 +168,7 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for responsibilities, data flow, comple
 - [x] TODO: Add a configurable automatic session-retention policy with 30-day, 90-day, one-year, and never options.
 - [ ] TODO: Move session indexing and cross-session queries to SQLite/GRDB when real-world data volumes exceed the JSONL design envelope.
 - [x] TODO: Persist storage diagnostics across launches.
-- [ ] TODO: Add explicit recovery actions for persisted storage diagnostics.
+- [x] TODO: Add a clear-storage-diagnostics recovery action.
 - [ ] TODO: Localize user-facing strings and add accessibility audits for VoiceOver, Dynamic Type, and sufficient contrast.
 - [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
 

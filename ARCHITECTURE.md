@@ -108,7 +108,7 @@ Projects recent session metadata into a compact App Group payload and asks Widge
 - [x] TODO: Introduce repository and notification protocols at composition boundaries and keep scan coordination behind `BluetoothScanning`; location remains protocol-based.
 - [ ] TODO: Move export and remaining synchronous metadata/JSONL operations fully behind the serial persistence boundary.
 - [ ] TODO: Replace JSONL indexing with SQLite/GRDB when sessions require pagination, cross-session queries, or measured data volumes make launch recovery expensive.
-- [ ] TODO: Add recovery actions for persisted storage diagnostics.
+- [x] TODO: Add a clear-storage-diagnostics recovery action.
 - [ ] TODO: Expand curated GSS decoders only where length, flags, units, and optional fields can be validated deterministically.
 - [ ] TODO: Add separately sourced vendor decoders for documented formats without presenting vendor UUIDs as Bluetooth SIG assignments.
 - [ ] TODO: Evaluate CoreBluetooth state restoration only for explicitly supported service UUIDs; unrestricted background discovery remains constrained by iOS.

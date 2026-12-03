@@ -45,7 +45,7 @@ For user-facing setup and capabilities, see [README.md](README.md). For service 
 - [ ] TODO: Move remaining synchronous exports and all persistence/recovery work fully behind a serial worker or actor.
 - [ ] TODO: Add deterministic UI automation and physical-device BLE integration coverage.
 - [ ] TODO: Add a configurable automatic session-retention policy.
-- [ ] TODO: Add recovery actions for persisted storage diagnostics.
+- [x] TODO: Add a clear-storage-diagnostics recovery action.
 - [ ] TODO: Evaluate SQLite/GRDB after measuring large-session launch, replay, and query performance.
 - [ ] TODO: Add localization and complete VoiceOver, Dynamic Type, and contrast audits.
 - [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.

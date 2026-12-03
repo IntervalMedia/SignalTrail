@@ -14,7 +14,8 @@ final class SessionsHostingController: UIHostingController<AnyView> {
             delete: { [weak self] in self?.delete($0) },
             save: { [weak self] in self?.save($0) },
             deleteOlderThan: { [weak self] in self?.deleteOlderThan($0) },
-            deleteAll: { [weak self] in self?.deleteAllSessions() }
+            deleteAll: { [weak self] in self?.deleteAllSessions() },
+            clearDiagnostics: { [weak self] in self?.clearDiagnostics() }
         ))
         title = "Sessions"
     }
@@ -81,6 +82,15 @@ final class SessionsHostingController: UIHostingController<AnyView> {
             presentError("Unable to delete sessions: \(error.localizedDescription)")
         }
     }
+
+    private func clearDiagnostics() {
+        do {
+            try environment.store.clearStorageDiagnostics()
+            reload()
+        } catch {
+            presentError("Unable to clear storage diagnostics: \(error.localizedDescription)")
+        }
+    }
 }
 
 private final class SessionsScreenModel: ObservableObject {
@@ -95,6 +105,7 @@ private struct SessionsScreen: View {
     let save: (ScanSession) -> Void
     let deleteOlderThan: (TimeInterval) -> Void
     let deleteAll: () -> Void
+    let clearDiagnostics: () -> Void
     @State private var selectedSession: ScanSession?
     @State private var showsBulkDeleteConfirmation = false
     @State private var showsRetentionOptions = false
@@ -211,6 +222,9 @@ private struct SessionsScreen: View {
             SessionMetadataEditor(session: session, save: save)
         }
         .alert("Storage issues", isPresented: $showsStorageDiagnostics) {
+            Button("Clear report", role: .destructive) {
+                clearDiagnostics()
+            }
             Button("OK", role: .cancel) {}
         } message: {
             Text(model.storageDiagnostics.map { "\($0.fileName): \($0.detail)" }.joined(separator: "\n\n"))
