@@ -242,6 +242,32 @@ final class LocalStoreTests: XCTestCase {
     }
   }
 
+  func testAsyncSessionLoadingReturnsOnCompletionAndPreservesSortOrder() throws {
+    let sessions = (0..<3).map { index in
+      ScanSession(
+        id: UUID(),
+        startedAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(index * 100)),
+        endedAt: Date(timeIntervalSince1970: 1_700_000_060 + Double(index * 100)),
+        mode: .recording,
+        name: "Async \(index)",
+        detectionCount: 0,
+        uniqueDeviceCount: 0
+      )
+    }
+    try sessions.forEach(store.createSession)
+
+    let expectation = expectation(description: "sessions loaded")
+    var loaded: [ScanSession]?
+    store.loadSessionsAsync { result in
+      loaded = try? result.get()
+      expectation.fulfill()
+    }
+
+    wait(for: [expectation], timeout: 2)
+    XCTAssertEqual(loaded?.count, sessions.count)
+    XCTAssertEqual(loaded?.first?.name, "Async 2")
+  }
+
   func testMalformedSessionMetadataIsReportedAsStorageDiagnostic() throws {
     let damagedURL = directory.appendingPathComponent("sessions")
       .appendingPathComponent("\(UUID().uuidString).session.json")

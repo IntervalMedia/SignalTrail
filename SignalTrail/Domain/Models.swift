@@ -682,6 +682,7 @@ struct AppSettings: Codable, Equatable {
     var isHunterSoundEnabled = true
     var hunterAlertTone: HunterAlertTone = .sonar
     var hunterHapticStyle: HunterHapticStyle = .medium
+    var automaticRetentionDays: Int = 0
 
     static let `default` = AppSettings()
 
@@ -696,7 +697,8 @@ struct AppSettings: Codable, Equatable {
         requestNotificationPermissionOnRuleCreation: Bool = true,
         isHunterSoundEnabled: Bool = true,
         hunterAlertTone: HunterAlertTone = .sonar,
-        hunterHapticStyle: HunterHapticStyle = .medium
+        hunterHapticStyle: HunterHapticStyle = .medium,
+        automaticRetentionDays: Int = 0
     ) {
         self.activeScanDuration = activeScanDuration
         self.isAutomaticGATTEnrichmentEnabled = isAutomaticGATTEnrichmentEnabled
@@ -709,6 +711,7 @@ struct AppSettings: Codable, Equatable {
         self.isHunterSoundEnabled = isHunterSoundEnabled
         self.hunterAlertTone = hunterAlertTone
         self.hunterHapticStyle = hunterHapticStyle
+        self.automaticRetentionDays = automaticRetentionDays
     }
 
     init(from decoder: Decoder) throws {
@@ -724,6 +727,7 @@ struct AppSettings: Codable, Equatable {
         isHunterSoundEnabled = try container.decodeIfPresent(Bool.self, forKey: .isHunterSoundEnabled) ?? true
         hunterAlertTone = try container.decodeIfPresent(HunterAlertTone.self, forKey: .hunterAlertTone) ?? .sonar
         hunterHapticStyle = try container.decodeIfPresent(HunterHapticStyle.self, forKey: .hunterHapticStyle) ?? .medium
+        automaticRetentionDays = try container.decodeIfPresent(Int.self, forKey: .automaticRetentionDays) ?? 0
     }
 }
 

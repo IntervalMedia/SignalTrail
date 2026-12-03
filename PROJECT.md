@@ -41,8 +41,8 @@ For user-facing setup and capabilities, see [README.md](README.md). For service 
 
 ## Current TODOs
 
-- [ ] TODO: Introduce protocols for persistence, scanning, location, and notifications at the composition boundary.
-- [ ] TODO: Move all persistence and recovery work off the main thread behind a serial worker or actor.
+- [x] TODO: Introduce repository and notification protocols and keep scanning behind `BluetoothScanning`; location remains protocol-based.
+- [ ] TODO: Move remaining synchronous exports and all persistence/recovery work fully behind a serial worker or actor.
 - [ ] TODO: Add deterministic UI automation and physical-device BLE integration coverage.
 - [ ] TODO: Add a configurable automatic session-retention policy.
 - [ ] TODO: Persist storage diagnostics across launches and add recovery actions.

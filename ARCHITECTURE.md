@@ -105,8 +105,8 @@ Projects recent session metadata into a compact App Group payload and asks Widge
 
 ## Improvement backlog
 
-- [ ] TODO: Introduce repository, notification, location, and scanner protocols at `AppEnvironment` boundaries and inject deterministic test doubles.
-- [ ] TODO: Move `LocalStore` reads, JSONL recovery, and exports behind a serial worker or actor; retain atomic replacement for metadata files.
+- [x] TODO: Introduce repository and notification protocols at composition boundaries and keep scan coordination behind `BluetoothScanning`; location remains protocol-based.
+- [ ] TODO: Move export and remaining synchronous metadata/JSONL operations fully behind the serial persistence boundary.
 - [ ] TODO: Replace JSONL indexing with SQLite/GRDB when sessions require pagination, cross-session queries, or measured data volumes make launch recovery expensive.
 - [ ] TODO: Persist structured persistence diagnostics across launches and add recovery actions.
 - [ ] TODO: Expand curated GSS decoders only where length, flags, units, and optional fields can be validated deterministically.

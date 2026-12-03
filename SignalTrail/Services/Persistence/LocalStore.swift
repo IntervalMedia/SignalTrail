@@ -1,6 +1,36 @@
 import Foundation
 
-final class LocalStore {
+protocol LocalStoreProviding: AnyObject {
+  func createSession(_ session: ScanSession) throws
+  func appendDetection(_ detection: BLEDetection) throws
+  func updateSession(_ session: ScanSession) throws
+  func loadSessions() throws -> [ScanSession]
+  func loadDetections(sessionID: UUID) throws -> [BLEDetection]
+  func deleteSession(_ session: ScanSession) throws
+  @discardableResult func deleteSessions(olderThan cutoff: Date) throws -> Int
+  func deleteSessions(_ sessions: [ScanSession]) throws
+  func loadKnownDevices() -> [KnownDevice]
+  func saveKnownDevices(_ devices: [KnownDevice]) throws
+  func upsertKnownDevice(_ device: KnownDevice) throws
+  func deleteKnownDevice(_ device: KnownDevice) throws
+  func loadAlertRules() -> [AlertRule]
+  func saveAlertRules(_ rules: [AlertRule]) throws
+  func upsertAlertRule(_ rule: AlertRule) throws
+  func deleteAlertRule(_ rule: AlertRule) throws
+  func deviceRecordFileURL(for id: UUID) -> URL
+  func saveDeviceRecord(_ snapshot: BLEDeviceSnapshot) throws
+  func saveDeviceRecordAsync(_ snapshot: BLEDeviceSnapshot, completion: ((Result<Void, Error>) -> Void)?)
+  func loadDeviceRecord(for id: UUID) -> BLEDeviceSnapshot?
+  func loadAllDeviceRecords() -> [UUID: BLEDeviceSnapshot]
+  func purgeDeviceRecord(for id: UUID) throws
+  func purgeAllDeviceRecords() throws
+  func deleteAllLocalData() throws
+  func storageDiagnostics() -> [LocalStore.StorageDiagnostic]
+  func loadSessionsAsync(completion: @escaping (Result<[ScanSession], Error>) -> Void)
+  func loadDetectionsAsync(sessionID: UUID, completion: @escaping (Result<[BLEDetection], Error>) -> Void)
+}
+
+final class LocalStore: LocalStoreProviding {
   struct StorageDiagnostic: Hashable {
     let fileName: String
     let detail: String
@@ -124,6 +154,7 @@ final class LocalStore {
   private let decoder: JSONDecoder
   private let lock = NSRecursiveLock()
   private let deviceQueue = DispatchQueue(label: "com.signaltrail.deviceStore", qos: .utility)
+  private let persistenceQueue = DispatchQueue(label: "com.signaltrail.persistence", qos: .utility)
   private var diagnosticsByFileName: [String: StorageDiagnostic] = [:]
 
   convenience init(fileManager: FileManager = .default) throws {
@@ -215,6 +246,21 @@ final class LocalStore {
     return sessions.sorted { $0.startedAt > $1.startedAt }
   }
 
+  func loadSessionsAsync(completion: @escaping (Result<[ScanSession], Error>) -> Void) {
+    persistenceQueue.async { [weak self] in
+      guard let self else {
+        DispatchQueue.main.async { completion(.failure(CocoaError(.coderInvalidValue))) }
+        return
+      }
+      do {
+        let sessions = try self.loadSessions()
+        DispatchQueue.main.async { completion(.success(sessions)) }
+      } catch {
+        DispatchQueue.main.async { completion(.failure(error)) }
+      }
+    }
+  }
+
   func storageDiagnostics() -> [StorageDiagnostic] {
     lock.lock()
     defer { lock.unlock() }
@@ -260,6 +306,21 @@ final class LocalStore {
     return detections
       .filter { $0.sessionID == sessionID }
       .sorted { $0.timestamp < $1.timestamp }
+  }
+
+  func loadDetectionsAsync(sessionID: UUID, completion: @escaping (Result<[BLEDetection], Error>) -> Void) {
+    persistenceQueue.async { [weak self] in
+      guard let self else {
+        DispatchQueue.main.async { completion(.failure(CocoaError(.coderInvalidValue))) }
+        return
+      }
+      do {
+        let detections = try self.loadDetections(sessionID: sessionID)
+        DispatchQueue.main.async { completion(.success(detections)) }
+      } catch {
+        DispatchQueue.main.async { completion(.failure(error)) }
+      }
+    }
   }
 
   private func recoverSessionMetadata() {

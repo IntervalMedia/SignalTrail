@@ -80,6 +80,19 @@ The generic iOS device build can fail at signing if the configured provisioning 
 - [ ] TODO: Verify widget refresh, stale data, and App Group failure behavior on device.
 - [ ] TODO: Add automated accessibility and localization validation.
 
+## Physical-device regression matrix
+
+Run this matrix on a physical iPhone or iPad with multiple BLE peripherals available:
+
+| Flow | Required pass condition |
+| --- | --- |
+| Multicast GATT observers | Device, service, and characteristic screens remain live after one connection and after switching screens. |
+| Automatic probe cancellation | Starting/stopping Quick Scan cancels the active inspector and no stale probe completes after a later scan. |
+| Automatic probe timeout | A slow peripheral times out within five seconds and the next queued peripheral starts. |
+| Disconnect/error path | Unexpected disconnect and connection refusal recover without trapping state or leaving a cancelled timer. |
+| Characteristic notifications | Manual notification subscription receives updates, stops cleanly, and never activates from the automatic probe. |
+| Replay reconnection | A replayed session adopts a fresh matching realtime peripheral before connection actions are enabled. |
+
 ## Review date
 
 Reviewed against the current source layout and implementation on **2026-10-10**.

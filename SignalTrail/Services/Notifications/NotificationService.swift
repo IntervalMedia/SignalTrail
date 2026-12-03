@@ -2,7 +2,13 @@ import Foundation
 import UserNotifications
 import UIKit
 
-final class NotificationService {
+protocol NotificationProviding: AnyObject {
+    func requestAuthorization(completion: ((Bool) -> Void)?)
+    func authorizationStatus(completion: @escaping (UNAuthorizationStatus) -> Void)
+    func notify(rule: AlertRule, device: BLEDeviceSnapshot)
+}
+
+final class NotificationService: NotificationProviding {
     private let center = UNUserNotificationCenter.current()
 
     func requestAuthorization(completion: ((Bool) -> Void)? = nil) {

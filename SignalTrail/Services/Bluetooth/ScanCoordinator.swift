@@ -59,11 +59,11 @@ final class ScanCoordinator {
 
   weak var delegate: ScanCoordinatorDelegate?
 
-  private let scanner: BluetoothScanner
+  private let scanner: BluetoothScanning
   private let locationProvider: LocationProviding
-  private let store: LocalStore
+  private let store: LocalStoreProviding
   private let settingsStore: SettingsStore
-  private let notificationService: NotificationService
+  private let notificationService: NotificationProviding
 
   private var stateTimer: Timer?
   private var burstTimer: Timer?
@@ -111,11 +111,11 @@ final class ScanCoordinator {
   }
 
   init(
-    scanner: BluetoothScanner,
+    scanner: BluetoothScanning,
     locationProvider: LocationProviding,
-    store: LocalStore,
+    store: LocalStoreProviding,
     settingsStore: SettingsStore,
-    notificationService: NotificationService
+    notificationService: NotificationProviding
   ) {
     self.scanner = scanner
     self.locationProvider = locationProvider
