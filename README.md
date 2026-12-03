@@ -165,11 +165,11 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for responsibilities, data flow, comple
 - [ ] TODO: Introduce repository and scanner protocols throughout `AppEnvironment` so view models and UI flows can use deterministic fakes.
 - [ ] TODO: Add UI tests for onboarding, permission states, active-scan alert edits, session replay, and replay-device rediscovery.
 - [ ] TODO: Add physical-device regression coverage for simultaneous GATT observers, connection cancellation, notification subscriptions, and replay reconnection.
-- [ ] TODO: Add session rename, tags, notes, retention controls, and bulk deletion.
+- [ ] TODO: Add a configurable automatic session-retention policy.
 - [ ] TODO: Move session indexing and cross-session queries to SQLite/GRDB when real-world data volumes exceed the JSONL design envelope.
-- [ ] TODO: Add an in-app storage-health and recovery report instead of silently ignoring every malformed persistence record.
+- [ ] TODO: Persist storage diagnostics across launches and add recovery actions.
 - [ ] TODO: Localize user-facing strings and add accessibility audits for VoiceOver, Dynamic Type, and sufficient contrast.
-- [ ] TODO: Add widget deep links and explicit empty/error states when App Group data is unavailable or stale.
+- [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
 
 ## Contributing
 

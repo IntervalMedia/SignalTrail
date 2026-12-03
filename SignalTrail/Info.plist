@@ -26,6 +26,17 @@
 	<string>SignalTrail scans nearby Bluetooth Low Energy advertisements and lets you inspect compatible devices.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>SignalTrail records the phone location where Bluetooth advertisements are observed during sessions you start.</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.intervalmedia.signaltrail</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>signaltrail</string>
+			</array>
+		</dict>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

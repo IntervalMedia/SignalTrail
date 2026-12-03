@@ -1,6 +1,11 @@
 import Foundation
 
 final class LocalStore {
+  struct StorageDiagnostic: Hashable {
+    let fileName: String
+    let detail: String
+  }
+
   private static let fractionalSecondsDateFormatter: ISO8601DateFormatter = {
     let formatter = ISO8601DateFormatter()
     formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -119,6 +124,7 @@ final class LocalStore {
   private let decoder: JSONDecoder
   private let lock = NSRecursiveLock()
   private let deviceQueue = DispatchQueue(label: "com.signaltrail.deviceStore", qos: .utility)
+  private var diagnosticsByFileName: [String: StorageDiagnostic] = [:]
 
   convenience init(fileManager: FileManager = .default) throws {
     let applicationSupport = try fileManager.url(
@@ -197,11 +203,22 @@ final class LocalStore {
     lock.lock()
     defer { lock.unlock() }
     let urls = try fileManager.contentsOfDirectory(at: sessionsURL, includingPropertiesForKeys: nil)
-    return
-      urls
-      .filter { $0.lastPathComponent.hasSuffix(".session.json") }
-      .compactMap { try? read(ScanSession.self, from: $0) }
-      .sorted { $0.startedAt > $1.startedAt }
+    var sessions: [ScanSession] = []
+    for url in urls where url.lastPathComponent.hasSuffix(".session.json") {
+      do {
+        sessions.append(try read(ScanSession.self, from: url))
+        diagnosticsByFileName.removeValue(forKey: url.lastPathComponent)
+      } catch {
+        recordDiagnostic(for: url, error: error)
+      }
+    }
+    return sessions.sorted { $0.startedAt > $1.startedAt }
+  }
+
+  func storageDiagnostics() -> [StorageDiagnostic] {
+    lock.lock()
+    defer { lock.unlock() }
+    return diagnosticsByFileName.values.sorted { $0.fileName < $1.fileName }
   }
 
   func loadDetections(sessionID: UUID) throws -> [BLEDetection] {
@@ -210,12 +227,38 @@ final class LocalStore {
     let url = detectionsURL(for: sessionID)
     guard fileManager.fileExists(atPath: url.path) else { return [] }
     let data = try Data(contentsOf: url)
-    guard let text = String(data: data, encoding: .utf8) else { return [] }
-    return
-      text
-      .split(separator: "\n")
-      .compactMap { Data($0.utf8) }
-      .compactMap { try? decoder.decode(BLEDetection.self, from: $0) }
+    guard let text = String(data: data, encoding: .utf8) else {
+      diagnosticsByFileName[url.lastPathComponent] = StorageDiagnostic(
+        fileName: url.lastPathComponent,
+        detail: "The detection log is not valid UTF-8. Valid records could not be loaded."
+      )
+      return []
+    }
+
+    var detections: [BLEDetection] = []
+    var invalidRecordCount = 0
+    var firstInvalidLine: Int?
+    for (index, line) in text.split(separator: "\n", omittingEmptySubsequences: false).enumerated() {
+      guard !line.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { continue }
+      do {
+        detections.append(try decoder.decode(BLEDetection.self, from: Data(line.utf8)))
+      } catch {
+        invalidRecordCount += 1
+        if firstInvalidLine == nil {
+          firstInvalidLine = index + 1
+        }
+      }
+    }
+    if let firstInvalidLine {
+      diagnosticsByFileName[url.lastPathComponent] = StorageDiagnostic(
+        fileName: url.lastPathComponent,
+        detail: "\(invalidRecordCount) malformed detection record(s) were skipped; valid records remain available. First issue was near line \(firstInvalidLine)."
+      )
+    } else {
+      diagnosticsByFileName.removeValue(forKey: url.lastPathComponent)
+    }
+    return detections
+      .filter { $0.sessionID == sessionID }
       .sorted { $0.timestamp < $1.timestamp }
   }
 
@@ -265,9 +308,25 @@ final class LocalStore {
   func deleteSession(_ session: ScanSession) throws {
     lock.lock()
     defer { lock.unlock() }
-    for url in [metadataURL(for: session.id), detectionsURL(for: session.id)]
-    where fileManager.fileExists(atPath: url.path) {
-      try fileManager.removeItem(at: url)
+    removeSessionFiles(for: session)
+    publishWidgetSummary()
+  }
+
+  @discardableResult
+  func deleteSessions(olderThan cutoff: Date) throws -> Int {
+    let sessions = try loadSessions().filter {
+      guard let endedAt = $0.endedAt else { return false }
+      return endedAt <= cutoff
+    }
+    try deleteSessions(sessions)
+    return sessions.count
+  }
+
+  func deleteSessions(_ sessions: [ScanSession]) throws {
+    lock.lock()
+    defer { lock.unlock() }
+    for session in sessions {
+      removeSessionFiles(for: session)
     }
     publishWidgetSummary()
   }
@@ -423,6 +482,7 @@ final class LocalStore {
         try fileManager.removeItem(at: rootURL)
       }
 
+      diagnosticsByFileName.removeAll()
       try createDirectories()
       try applyDefaultAlertSeedIfNeeded()
       WidgetSummaryPublisher.publish(sessions: [])
@@ -434,6 +494,23 @@ final class LocalStore {
   private func publishWidgetSummary() {
     let sessions = (try? loadSessions()) ?? []
     WidgetSummaryPublisher.publish(sessions: sessions)
+  }
+
+  private func recordDiagnostic(for url: URL, error: Error) {
+    diagnosticsByFileName[url.lastPathComponent] = StorageDiagnostic(
+      fileName: url.lastPathComponent,
+      detail: "The file could not be decoded and was skipped: \(error.localizedDescription)"
+    )
+  }
+
+  private func removeSessionFiles(for session: ScanSession) throws {
+    let urls = [metadataURL(for: session.id), detectionsURL(for: session.id)]
+    for url in urls where fileManager.fileExists(atPath: url.path) {
+      try fileManager.removeItem(at: url)
+    }
+    for url in urls {
+      diagnosticsByFileName.removeValue(forKey: url.lastPathComponent)
+    }
   }
 
   private func createDirectories() throws {

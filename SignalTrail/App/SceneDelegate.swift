@@ -20,6 +20,23 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.tintColor = AppTheme.accent
         window.makeKeyAndVisible()
         self.window = window
+
+        if let url = connectionOptions.urlContexts.first?.url {
+            route(url)
+        }
+    }
+
+    func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+        guard let url = URLContexts.first?.url else { return }
+        route(url)
+    }
+
+    private func route(_ url: URL) {
+        guard AppRoute.isSessionsURL(url),
+              let tabBar = window?.rootViewController as? MainTabBarController else {
+            return
+        }
+        tabBar.openSessions()
     }
 
     func sceneDidEnterBackground(_ scene: UIScene) {

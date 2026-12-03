@@ -44,9 +44,9 @@ For user-facing setup and capabilities, see [README.md](README.md). For service 
 - [ ] TODO: Introduce protocols for persistence, scanning, location, and notifications at the composition boundary.
 - [ ] TODO: Move all persistence and recovery work off the main thread behind a serial worker or actor.
 - [ ] TODO: Add deterministic UI automation and physical-device BLE integration coverage.
-- [ ] TODO: Add session rename, tags, notes, retention policies, and bulk deletion.
-- [ ] TODO: Add structured storage corruption/recovery reporting.
+- [ ] TODO: Add a configurable automatic session-retention policy.
+- [ ] TODO: Persist storage diagnostics across launches and add recovery actions.
 - [ ] TODO: Evaluate SQLite/GRDB after measuring large-session launch, replay, and query performance.
 - [ ] TODO: Add localization and complete VoiceOver, Dynamic Type, and contrast audits.
-- [ ] TODO: Add widget deep links and explicit stale/unavailable-data states.
+- [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
 

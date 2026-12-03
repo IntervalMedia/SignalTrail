@@ -126,6 +126,132 @@ final class LocalStoreTests: XCTestCase {
     XCTAssertEqual(try store.loadDetections(sessionID: session.id), [detection])
   }
 
+  func testSessionRenamePersistsUpdatedName() throws {
+    let session = ScanSession(
+      id: UUID(),
+      startedAt: Date(timeIntervalSince1970: 1_700_000_000),
+      endedAt: Date(timeIntervalSince1970: 1_700_000_060),
+      mode: .recording,
+      name: "Original name",
+      detectionCount: 0,
+      uniqueDeviceCount: 0
+    )
+    try store.createSession(session)
+
+    var renamed = session
+    renamed.name = "Renamed session"
+    try store.updateSession(renamed)
+
+    XCTAssertEqual(try store.loadSessions().first, renamed)
+  }
+
+  func testSessionTagsAndNotesRoundTripAndLegacyMetadataDefaults() throws {
+    let session = ScanSession(
+      id: UUID(),
+      startedAt: Date(timeIntervalSince1970: 1_700_000_000),
+      endedAt: Date(timeIntervalSince1970: 1_700_000_060),
+      mode: .recording,
+      name: "Field visit",
+      detectionCount: 0,
+      uniqueDeviceCount: 0,
+      tags: ["Transit", "Downtown"],
+      notes: "Check the north entrance."
+    )
+    try store.createSession(session)
+    XCTAssertEqual(try store.loadSessions().first, session)
+
+    let legacySession = ScanSession(
+      id: UUID(),
+      startedAt: Date(timeIntervalSince1970: 1_700_000_100),
+      endedAt: nil,
+      mode: .recording,
+      name: "Legacy session",
+      detectionCount: 0,
+      uniqueDeviceCount: 0
+    )
+    var legacyObject = try XCTUnwrap(
+      JSONSerialization.jsonObject(with: JSONEncoder().encode(legacySession)) as? [String: Any]
+    )
+    legacyObject.removeValue(forKey: "tags")
+    legacyObject.removeValue(forKey: "notes")
+    let legacyData = try JSONSerialization.data(withJSONObject: legacyObject)
+    let decoded = try JSONDecoder().decode(ScanSession.self, from: legacyData)
+    XCTAssertEqual(decoded.tags, [])
+    XCTAssertEqual(decoded.notes, "")
+  }
+
+  func testRetentionCleanupDeletesOnlyCompletedSessionsOlderThanCutoff() throws {
+    let now = Date(timeIntervalSince1970: 1_700_000_000)
+    let oldCompleted = ScanSession(
+      id: UUID(),
+      startedAt: now.addingTimeInterval(-100_000),
+      endedAt: now.addingTimeInterval(-90_000),
+      mode: .recording,
+      name: "Old",
+      detectionCount: 0,
+      uniqueDeviceCount: 0
+    )
+    let recentCompleted = ScanSession(
+      id: UUID(),
+      startedAt: now.addingTimeInterval(-1_000),
+      endedAt: now,
+      mode: .recording,
+      name: "Recent",
+      detectionCount: 0,
+      uniqueDeviceCount: 0
+    )
+    let oldOpen = ScanSession(
+      id: UUID(),
+      startedAt: now.addingTimeInterval(-200_000),
+      endedAt: nil,
+      mode: .recording,
+      name: "In progress",
+      detectionCount: 0,
+      uniqueDeviceCount: 0
+    )
+    try [oldCompleted, recentCompleted, oldOpen].forEach(store.createSession)
+
+    let deletedCount = try store.deleteSessions(olderThan: now.addingTimeInterval(-50_000))
+
+    XCTAssertEqual(deletedCount, 1)
+    XCTAssertEqual(Set(try store.loadSessions().map(\.id)), Set([recentCompleted.id, oldOpen.id]))
+  }
+
+  func testBulkDeleteSessionsRemovesMetadataAndDetectionLogs() throws {
+    let sessions = (0..<2).map { index in
+      ScanSession(
+        id: UUID(),
+        startedAt: Date(timeIntervalSince1970: 1_700_000_000 + Double(index)),
+        endedAt: Date(timeIntervalSince1970: 1_700_000_060 + Double(index)),
+        mode: .recording,
+        name: "Session \(index)",
+        detectionCount: 0,
+        uniqueDeviceCount: 0
+      )
+    }
+    try sessions.forEach(store.createSession)
+
+    try store.deleteSessions(sessions)
+
+    XCTAssertEqual(try store.loadSessions(), [])
+    for session in sessions {
+      XCTAssertFalse(FileManager.default.fileExists(
+        atPath: directory.appendingPathComponent("sessions")
+          .appendingPathComponent("\(session.id.uuidString).detections.jsonl").path
+      ))
+    }
+  }
+
+  func testMalformedSessionMetadataIsReportedAsStorageDiagnostic() throws {
+    let damagedURL = directory.appendingPathComponent("sessions")
+      .appendingPathComponent("\(UUID().uuidString).session.json")
+    try Data("{ malformed".utf8).write(to: damagedURL)
+
+    XCTAssertEqual(try store.loadSessions(), [])
+    XCTAssertEqual(store.storageDiagnostics().first?.fileName, damagedURL.lastPathComponent)
+    XCTAssertTrue(store.storageDiagnostics().first?.detail.contains("could not be decoded") == true)
+  }
+
   func testSessionRecoveryRepairsStaleCountsAndPreservesExistingEndDate() throws {
     let startedAt = Date(timeIntervalSince1970: 1_700_000_000)
     let endedAt = startedAt.addingTimeInterval(120)
@@ -242,6 +368,9 @@ final class LocalStoreTests: XCTestCase {
     XCTAssertEqual(recovered.detectionCount, 1)
     XCTAssertEqual(recovered.uniqueDeviceCount, 1)
     XCTAssertEqual(recovered.endedAt, startedAt.addingTimeInterval(10))
+    XCTAssertTrue(reopened.storageDiagnostics().contains {
+      $0.fileName == detectionURL.lastPathComponent && $0.detail.contains("malformed detection")
+    })
   }
 
   func testSessionRecoveryLeavesOpenMetadataUnchangedWithoutValidDetections() throws {

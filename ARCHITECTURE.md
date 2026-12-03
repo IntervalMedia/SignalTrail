@@ -108,14 +108,14 @@ Projects recent session metadata into a compact App Group payload and asks Widge
 - [ ] TODO: Introduce repository, notification, location, and scanner protocols at `AppEnvironment` boundaries and inject deterministic test doubles.
 - [ ] TODO: Move `LocalStore` reads, JSONL recovery, and exports behind a serial worker or actor; retain atomic replacement for metadata files.
 - [ ] TODO: Replace JSONL indexing with SQLite/GRDB when sessions require pagination, cross-session queries, or measured data volumes make launch recovery expensive.
-- [ ] TODO: Add structured persistence diagnostics and surface recoverable corruption to the user instead of relying exclusively on best-effort fallbacks.
+- [ ] TODO: Persist structured persistence diagnostics across launches and add recovery actions.
 - [ ] TODO: Expand curated GSS decoders only where length, flags, units, and optional fields can be validated deterministically.
 - [ ] TODO: Add separately sourced vendor decoders for documented formats without presenting vendor UUIDs as Bluetooth SIG assignments.
 - [ ] TODO: Evaluate CoreBluetooth state restoration only for explicitly supported service UUIDs; unrestricted background discovery remains constrained by iOS.
-- [ ] TODO: Add session rename, tags, notes, retention controls, and bulk deletion.
+- [ ] TODO: Add a configurable automatic session-retention policy.
 - [ ] TODO: Add deterministic UI tests using fixture advertisements, including active-scan rule refresh and replay rediscovery.
 - [ ] TODO: Add physical-device integration checks for multicast GATT observers, disconnect/error paths, characteristic subscriptions, and replay reconnection.
-- [ ] TODO: Add widget deep links, stale-snapshot messaging, and tests for unavailable App Group storage.
+- [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
 - [ ] TODO: Localize user-facing strings and complete VoiceOver, Dynamic Type, and contrast audits across SwiftUI and UIKit flows.
 
 ## Concurrency
