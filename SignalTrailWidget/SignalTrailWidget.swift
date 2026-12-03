@@ -124,6 +124,14 @@ private struct SignalTrailProvider: TimelineProvider {
         guard let data = defaults.data(forKey: WidgetStorage.storageKey) else {
             return LoadedSummary(snapshot: .empty, isUnavailable: false)
         }
+        switch WidgetSummaryState.resolve(data: data) {
+        case .unavailable:
+            return LoadedSummary(snapshot: .empty, isUnavailable: true)
+        case .empty:
+            return LoadedSummary(snapshot: .empty, isUnavailable: false)
+        case .available, .stale:
+            break
+        }
         guard let summary = try? JSONDecoder().decode(SummarySnapshot.self, from: data) else {
             return LoadedSummary(snapshot: .empty, isUnavailable: true)
         }

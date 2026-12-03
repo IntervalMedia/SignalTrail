@@ -1,7 +1,51 @@
 import XCTest
+import Foundation
 @testable import SignalTrail
 
+private struct WidgetSummaryStatusFixture: Codable {
+    let updatedAt: Date
+    let totalSessionCount: Int
+}
+
 final class SwiftUIPresentationTests: XCTestCase {
+    func testWidgetSummaryStateDistinguishesMissingCorruptAndEmptyData() {
+        XCTAssertEqual(WidgetSummaryState.resolve(data: nil), .empty)
+
+        let corrupt = Data("{\"totalSessionCount\":".utf8)
+        XCTAssertEqual(WidgetSummaryState.resolve(data: corrupt), .unavailable)
+
+        let emptyData = try! JSONEncoder().encode(WidgetSummaryStatusFixture(
+            updatedAt: Date(timeIntervalSince1970: 100),
+            totalSessionCount: 0
+        ))
+        XCTAssertEqual(
+            WidgetSummaryState.resolve(data: emptyData, now: Date(timeIntervalSince1970: 200)),
+            .empty
+        )
+    }
+
+    func testWidgetSummaryStateMarksOldSessionDataAsStale() throws {
+        let now = Date(timeIntervalSince1970: 30_000)
+        let staleData = try JSONEncoder().encode(WidgetSummaryStatusFixture(
+            updatedAt: now.addingTimeInterval(-7 * 60 * 60),
+            totalSessionCount: 2
+        ))
+
+        XCTAssertEqual(
+            WidgetSummaryState.resolve(data: staleData, now: now),
+            .stale
+        )
+
+        let freshData = try JSONEncoder().encode(WidgetSummaryStatusFixture(
+            updatedAt: now.addingTimeInterval(-30),
+            totalSessionCount: 2
+        ))
+        XCTAssertEqual(
+            WidgetSummaryState.resolve(data: freshData, now: now),
+            .available
+        )
+    }
+
     func testSessionsDeepLinkRejectsUnexpectedRoutes() {
         XCTAssertTrue(AppRoute.isSessionsURL(URL(string: "signaltrail://sessions")!))
         XCTAssertTrue(AppRoute.isSessionsURL(URL(string: "SIGNALTRAIL://SESSIONS")!))

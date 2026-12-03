@@ -48,5 +48,5 @@ For user-facing setup and capabilities, see [README.md](README.md). For service 
 - [x] TODO: Add a clear-storage-diagnostics recovery action.
 - [ ] TODO: Evaluate SQLite/GRDB after measuring large-session launch, replay, and query performance.
 - [ ] TODO: Add localization and complete VoiceOver, Dynamic Type, and contrast audits.
-- [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
+- [x] TODO: Add automated tests for widget stale snapshots and unavailable/corrupt App Group storage.
 

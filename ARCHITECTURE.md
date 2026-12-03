@@ -115,7 +115,7 @@ Projects recent session metadata into a compact App Group payload and asks Widge
 - [ ] TODO: Add a configurable automatic session-retention policy.
 - [ ] TODO: Add deterministic UI tests using fixture advertisements, including active-scan rule refresh and replay rediscovery.
 - [ ] TODO: Add physical-device integration checks for multicast GATT observers, disconnect/error paths, characteristic subscriptions, and replay reconnection.
-- [ ] TODO: Add automated tests for widget stale snapshots and unavailable App Group storage.
+- [x] TODO: Add automated tests for widget stale snapshots and unavailable/corrupt App Group storage.
 - [ ] TODO: Localize user-facing strings and complete VoiceOver, Dynamic Type, and contrast audits across SwiftUI and UIKit flows.
 
 ## Concurrency

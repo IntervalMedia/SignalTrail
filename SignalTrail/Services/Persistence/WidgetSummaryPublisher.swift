@@ -33,6 +33,31 @@ enum WidgetSummaryPublisher {
     }
 }
 
+enum WidgetSummaryState: Equatable {
+    case available
+    case empty
+    case stale
+    case unavailable
+
+    static func resolve(data: Data?, now: Date = Date(), staleAfter: TimeInterval = 6 * 60 * 60) -> WidgetSummaryState {
+        guard let data else { return .empty }
+        let decoder = JSONDecoder()
+        guard let payload = try? decoder.decode(WidgetSummaryStatusPayload.self, from: data) else {
+            return .unavailable
+        }
+        guard payload.totalSessionCount > 0 else { return .empty }
+        if now.timeIntervalSince(payload.updatedAt) > staleAfter {
+            return .stale
+        }
+        return .available
+    }
+}
+
+private struct WidgetSummaryStatusPayload: Decodable {
+    let updatedAt: Date
+    let totalSessionCount: Int
+}
+
 private struct SummarySnapshot: Encodable {
     let updatedAt: Date
     let totalSessionCount: Int
