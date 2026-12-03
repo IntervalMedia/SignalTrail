@@ -31,7 +31,7 @@ protocol LocalStoreProviding: AnyObject {
 }
 
 final class LocalStore: LocalStoreProviding {
-  struct StorageDiagnostic: Hashable {
+  struct StorageDiagnostic: Codable, Hashable {
     let fileName: String
     let detail: String
   }
@@ -149,6 +149,7 @@ final class LocalStore: LocalStoreProviding {
   private let alertRulesURL: URL
   private let alertRuleSeedVersionURL: URL
   private let alertRuleSeedStateURL: URL
+  private let storageDiagnosticsURL: URL
   private let encoder: JSONEncoder
   private let lineEncoder: JSONEncoder
   private let decoder: JSONDecoder
@@ -179,6 +180,7 @@ final class LocalStore: LocalStoreProviding {
     alertRulesURL = rootURL.appendingPathComponent("alert-rules.json")
     alertRuleSeedVersionURL = rootURL.appendingPathComponent("alert-rules-seed-version.txt")
     alertRuleSeedStateURL = rootURL.appendingPathComponent("alert-rules-seed-state.json")
+    storageDiagnosticsURL = rootURL.appendingPathComponent("storage-diagnostics.json")
 
     encoder = JSONEncoder()
     encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -190,6 +192,7 @@ final class LocalStore: LocalStoreProviding {
     decoder.dateDecodingStrategy = Self.dateDecodingStrategy
 
     try createDirectories()
+    loadStorageDiagnostics()
     recoverSessionMetadata()
     try applyDefaultAlertSeedIfNeeded()
     publishWidgetSummary()
@@ -239,6 +242,7 @@ final class LocalStore: LocalStoreProviding {
       do {
         sessions.append(try read(ScanSession.self, from: url))
         diagnosticsByFileName.removeValue(forKey: url.lastPathComponent)
+        try? persistStorageDiagnostics()
       } catch {
         recordDiagnostic(for: url, error: error)
       }
@@ -274,10 +278,11 @@ final class LocalStore: LocalStoreProviding {
     guard fileManager.fileExists(atPath: url.path) else { return [] }
     let data = try Data(contentsOf: url)
     guard let text = String(data: data, encoding: .utf8) else {
-      diagnosticsByFileName[url.lastPathComponent] = StorageDiagnostic(
+      let diagnostic = StorageDiagnostic(
         fileName: url.lastPathComponent,
         detail: "The detection log is not valid UTF-8. Valid records could not be loaded."
       )
+      setDiagnostic(diagnostic)
       return []
     }
 
@@ -296,12 +301,14 @@ final class LocalStore: LocalStoreProviding {
       }
     }
     if let firstInvalidLine {
-      diagnosticsByFileName[url.lastPathComponent] = StorageDiagnostic(
+      let diagnostic = StorageDiagnostic(
         fileName: url.lastPathComponent,
         detail: "\(invalidRecordCount) malformed detection record(s) were skipped; valid records remain available. First issue was near line \(firstInvalidLine)."
       )
+      setDiagnostic(diagnostic)
     } else {
       diagnosticsByFileName.removeValue(forKey: url.lastPathComponent)
+      try? persistStorageDiagnostics()
     }
     return detections
       .filter { $0.sessionID == sessionID }
@@ -544,6 +551,7 @@ final class LocalStore: LocalStoreProviding {
       }
 
       diagnosticsByFileName.removeAll()
+      try? fileManager.removeItem(at: storageDiagnosticsURL)
       try createDirectories()
       try applyDefaultAlertSeedIfNeeded()
       WidgetSummaryPublisher.publish(sessions: [])
@@ -558,10 +566,26 @@ final class LocalStore: LocalStoreProviding {
   }
 
   private func recordDiagnostic(for url: URL, error: Error) {
-    diagnosticsByFileName[url.lastPathComponent] = StorageDiagnostic(
+    setDiagnostic(StorageDiagnostic(
       fileName: url.lastPathComponent,
       detail: "The file could not be decoded and was skipped: \(error.localizedDescription)"
+    ))
+  }
+
+  private func loadStorageDiagnostics() {
+    lock.lock()
+    defer { lock.unlock() }
+    guard let diagnostics = try? read([StorageDiagnostic].self, from: storageDiagnosticsURL) else {
+      return
+    }
+    diagnosticsByFileName = Dictionary(
+      uniqueKeysWithValues: diagnostics.map { ($0.fileName, $0) }
     )
+  }
+
+  private func setDiagnostic(_ diagnostic: StorageDiagnostic) {
+    diagnosticsByFileName[diagnostic.fileName] = diagnostic
+    try? write(Array(diagnosticsByFileName.values), to: storageDiagnosticsURL)
   }
 
   private func removeSessionFiles(for session: ScanSession) throws {
@@ -572,6 +596,11 @@ final class LocalStore: LocalStoreProviding {
     for url in urls {
       diagnosticsByFileName.removeValue(forKey: url.lastPathComponent)
     }
+    try persistStorageDiagnostics()
+  }
+
+  private func persistStorageDiagnostics() throws {
+    try write(Array(diagnosticsByFileName.values.sorted { $0.fileName < $1.fileName }), to: storageDiagnosticsURL)
   }
 
   private func createDirectories() throws {

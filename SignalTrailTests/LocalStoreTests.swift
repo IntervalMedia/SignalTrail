@@ -276,6 +276,9 @@ final class LocalStoreTests: XCTestCase {
     XCTAssertEqual(try store.loadSessions(), [])
     XCTAssertEqual(store.storageDiagnostics().first?.fileName, damagedURL.lastPathComponent)
     XCTAssertTrue(store.storageDiagnostics().first?.detail.contains("could not be decoded") == true)
+
+    let reopened = try LocalStore(rootURL: directory)
+    XCTAssertEqual(reopened.storageDiagnostics(), store.storageDiagnostics())
   }
 
   func testSessionRecoveryRepairsStaleCountsAndPreservesExistingEndDate() throws {
