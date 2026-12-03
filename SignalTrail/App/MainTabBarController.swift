@@ -1,5 +1,12 @@
 import UIKit
 
+enum AppRoute {
+    static func isSessionsURL(_ url: URL) -> Bool {
+        url.scheme?.lowercased() == "signaltrail"
+            && url.host?.lowercased() == "sessions"
+    }
+}
+
 final class MainTabBarController: UITabBarController {
     private let environment: AppEnvironment
 
@@ -17,6 +24,11 @@ final class MainTabBarController: UITabBarController {
         super.viewDidLoad()
         configureAppearance()
         configureTabs()
+    }
+
+    func openSessions() {
+        selectedIndex = 2
+        (viewControllers?[2] as? UINavigationController)?.popToRootViewController(animated: false)
     }
 
     private func configureAppearance() {

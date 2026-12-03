@@ -368,9 +368,62 @@ struct ScanSession: Codable, Hashable, Identifiable {
     var name: String
     var detectionCount: Int
     var uniqueDeviceCount: Int
+    var tags: [String] = []
+    var notes: String = ""
     /// IANA time-zone identifier recorded at the moment the session started.
     /// Older sessions decoded without this key return `nil`; callers fall back to the device's current zone.
     var timeZoneIdentifier: String?
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case startedAt
+        case endedAt
+        case mode
+        case name
+        case detectionCount
+        case uniqueDeviceCount
+        case tags
+        case notes
+        case timeZoneIdentifier
+    }
+
+    init(
+        id: UUID,
+        startedAt: Date,
+        endedAt: Date?,
+        mode: ScanMode,
+        name: String,
+        detectionCount: Int,
+        uniqueDeviceCount: Int,
+        tags: [String] = [],
+        notes: String = "",
+        timeZoneIdentifier: String? = nil
+    ) {
+        self.id = id
+        self.startedAt = startedAt
+        self.endedAt = endedAt
+        self.mode = mode
+        self.name = name
+        self.detectionCount = detectionCount
+        self.uniqueDeviceCount = uniqueDeviceCount
+        self.tags = tags
+        self.notes = notes
+        self.timeZoneIdentifier = timeZoneIdentifier
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        startedAt = try container.decode(Date.self, forKey: .startedAt)
+        endedAt = try container.decodeIfPresent(Date.self, forKey: .endedAt)
+        mode = try container.decode(ScanMode.self, forKey: .mode)
+        name = try container.decode(String.self, forKey: .name)
+        detectionCount = try container.decode(Int.self, forKey: .detectionCount)
+        uniqueDeviceCount = try container.decode(Int.self, forKey: .uniqueDeviceCount)
+        tags = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
+        notes = try container.decodeIfPresent(String.self, forKey: .notes) ?? ""
+        timeZoneIdentifier = try container.decodeIfPresent(String.self, forKey: .timeZoneIdentifier)
+    }
 
     var duration: TimeInterval {
         max(0, (endedAt ?? Date()).timeIntervalSince(startedAt))

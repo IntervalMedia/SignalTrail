@@ -78,6 +78,14 @@ final class SessionsViewController: UITableViewController {
         trailingSwipeActionsConfigurationForRowAt indexPath: IndexPath
     ) -> UISwipeActionsConfiguration? {
         let session = sessions[indexPath.row]
+        let rename = UIContextualAction(style: .normal, title: "Rename") { [weak self] _, _, completion in
+            guard let self = self else {
+                completion(false)
+                return
+            }
+            self.presentRenamePrompt(for: session, completion: completion)
+        }
+        rename.backgroundColor = AppTheme.accent
         let delete = UIContextualAction(style: .destructive, title: "Delete") { [weak self] _, _, completion in
             do {
                 try self?.environment.store.deleteSession(session)
@@ -88,6 +96,46 @@ final class SessionsViewController: UITableViewController {
                 self?.presentError(error.localizedDescription)
             }
         }
-        return UISwipeActionsConfiguration(actions: [delete])
+        return UISwipeActionsConfiguration(actions: [delete, rename])
+    }
+
+    private func presentRenamePrompt(
+        for session: ScanSession,
+        completion: @escaping (Bool) -> Void
+    ) {
+        let alert = UIAlertController(title: "Rename Session", message: nil, preferredStyle: .alert)
+        alert.addTextField { textField in
+            textField.text = session.name
+            textField.clearButtonMode = .whileEditing
+        }
+        alert.addAction(UIAlertAction(title: "Cancel", style: .cancel) { _ in
+            completion(false)
+        })
+        alert.addAction(UIAlertAction(title: "Save", style: .default) { [weak self] _ in
+            guard let self = self else {
+                completion(false)
+                return
+            }
+
+            let name = alert.textFields?.first?.text?
+                .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            guard !name.isEmpty else {
+                self.presentError("Session name cannot be empty.")
+                completion(false)
+                return
+            }
+
+            var updatedSession = session
+            updatedSession.name = name
+            do {
+                try self.environment.store.updateSession(updatedSession)
+                self.reload()
+                completion(true)
+            } catch {
+                self.presentError("Unable to rename session: \(error.localizedDescription)")
+                completion(false)
+            }
+        })
+        present(alert, animated: true)
     }
 }

@@ -185,8 +185,8 @@ Absence should normally be “not observed,” not “not supported.” Advertis
 
 #### 3.1. Automatic Bounded GATT Inspection during Scan *(Completed)*
 - [x] **Sequential Background Queue**: Implemented automatic, read-only GATT probing for connectable peripherals during active Quick Scans (capped at 20 devices, 5s timeout, 1 concurrent connection), including synchronous cancellation reentrancy protection.
-- [ ] **Read-Only Safety**: Probe discovers services and reads safe identification characteristics only (`0x180A`, `0x2A00`, `0x2A01`, `0x2A19`); never writes or enables notifications.
-- [ ] **Live Intelligence Enrichment**: Merge discovered identity directly into live scan snapshots to classify devices (e.g. `AppleTV14,1` classifying immediately as `.television`).
+- [x] **Read-Only Safety**: Probe discovers services and reads safe identification characteristics only; never writes or enables notifications.
+- [x] **Live Intelligence Enrichment**: Merge discovered identity directly into live scan snapshots to classify devices (e.g. `AppleTV14,1` classifying immediately as `.television`).
 - *Detailed specification:* See `docs/automatic-gatt-device-intelligence.md`.
 
 #### 3.2. Permitted-Characteristic Semantic Service Grouping *(Completed)*

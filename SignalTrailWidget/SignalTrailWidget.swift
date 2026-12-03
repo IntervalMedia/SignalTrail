@@ -61,6 +61,22 @@ private struct SummarySnapshot: Codable, Hashable {
 private struct SignalTrailEntry: TimelineEntry {
     let date: Date
     let summary: SummarySnapshot
+    let isUnavailable: Bool
+    let isStale: Bool
+
+    init(date: Date, summary: SummarySnapshot, isUnavailable: Bool = false) {
+        self.date = date
+        self.summary = summary
+        self.isUnavailable = isUnavailable
+        isStale = !isUnavailable
+            && summary.totalSessionCount > 0
+            && date.timeIntervalSince(summary.updatedAt) > 6 * 60 * 60
+    }
+}
+
+private struct LoadedSummary {
+    let snapshot: SummarySnapshot
+    let isUnavailable: Bool
 }
 
 private struct SignalTrailProvider: TimelineProvider {
@@ -72,8 +88,17 @@ private struct SignalTrailProvider: TimelineProvider {
         in context: Context,
         completion: @escaping (SignalTrailEntry) -> Void
     ) {
-        let summary = context.isPreview ? SummarySnapshot.preview : loadSummary()
-        completion(SignalTrailEntry(date: Date(), summary: summary))
+        let now = Date()
+        if context.isPreview {
+            completion(SignalTrailEntry(date: now, summary: .preview))
+        } else {
+            let loaded = loadSummary()
+            completion(SignalTrailEntry(
+                date: now,
+                summary: loaded.snapshot,
+                isUnavailable: loaded.isUnavailable
+            ))
+        }
     }
 
     func getTimeline(
@@ -81,21 +106,28 @@ private struct SignalTrailProvider: TimelineProvider {
         completion: @escaping (Timeline<SignalTrailEntry>) -> Void
     ) {
         let now = Date()
-        let entry = SignalTrailEntry(date: now, summary: loadSummary())
+        let loaded = loadSummary()
+        let entry = SignalTrailEntry(
+            date: now,
+            summary: loaded.snapshot,
+            isUnavailable: loaded.isUnavailable
+        )
         let refreshDate = Calendar.current.date(byAdding: .minute, value: 30, to: now)
             ?? now.addingTimeInterval(1_800)
         completion(Timeline(entries: [entry], policy: .after(refreshDate)))
     }
 
-    private func loadSummary() -> SummarySnapshot {
-        guard
-            let defaults = UserDefaults(suiteName: WidgetStorage.appGroupIdentifier),
-            let data = defaults.data(forKey: WidgetStorage.storageKey),
-            let summary = try? JSONDecoder().decode(SummarySnapshot.self, from: data)
-        else {
-            return .empty
+    private func loadSummary() -> LoadedSummary {
+        guard let defaults = UserDefaults(suiteName: WidgetStorage.appGroupIdentifier) else {
+            return LoadedSummary(snapshot: .empty, isUnavailable: true)
         }
-        return summary
+        guard let data = defaults.data(forKey: WidgetStorage.storageKey) else {
+            return LoadedSummary(snapshot: .empty, isUnavailable: false)
+        }
+        guard let summary = try? JSONDecoder().decode(SummarySnapshot.self, from: data) else {
+            return LoadedSummary(snapshot: .empty, isUnavailable: true)
+        }
+        return LoadedSummary(snapshot: summary, isUnavailable: false)
     }
 }
 
@@ -105,19 +137,33 @@ private struct SignalTrailWidgetEntryView: View {
 
     var body: some View {
         Group {
-            switch family {
-            case .systemSmall:
-                CompactSummaryView(summary: entry.summary)
-            case .systemMedium:
-                MediumSummaryView(summary: entry.summary)
-            case .systemLarge, .systemExtraLarge:
-                DetailedSummaryView(summary: entry.summary, isExtraLarge: family == .systemExtraLarge)
-            default:
-                CompactSummaryView(summary: entry.summary)
+            if entry.isUnavailable {
+                UnavailableSummaryView()
+            } else {
+                switch family {
+                case .systemSmall:
+                    CompactSummaryView(summary: entry.summary)
+                case .systemMedium:
+                    MediumSummaryView(summary: entry.summary)
+                case .systemLarge, .systemExtraLarge:
+                    DetailedSummaryView(summary: entry.summary, isExtraLarge: family == .systemExtraLarge)
+                default:
+                    CompactSummaryView(summary: entry.summary)
+                }
             }
         }
+        .padding(.bottom, entry.isStale ? 22 : 0)
         .padding()
         .modifier(SignalTrailWidgetBackground())
+        .overlay(alignment: .bottomLeading) {
+            if entry.isStale {
+                Text("Data may be stale · Updated \(entry.summary.updatedAt, style: .relative)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal)
+                    .padding(.bottom, 7)
+            }
+        }
     }
 }
 
@@ -309,6 +355,22 @@ private struct EmptySummaryView: View {
     }
 }
 
+private struct UnavailableSummaryView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            WidgetHeaderView(isActive: false)
+            Spacer(minLength: 0)
+            Text("Widget data unavailable")
+                .font(.headline)
+            Text("Open Signal Trail to refresh the session summary.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+}
+
 private struct SignalTrailWidgetBackground: ViewModifier {
     func body(content: Content) -> some View {
         if #available(iOS 17.0, *) {
@@ -337,6 +399,7 @@ struct SignalTrailWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: SignalTrailProvider()) { entry in
             SignalTrailWidgetEntryView(entry: entry)
+                .widgetURL(URL(string: "signaltrail://sessions"))
         }
         .configurationDisplayName("Signal Trail Summary")
         .description("See recent scan sessions, devices, and detected signals.")

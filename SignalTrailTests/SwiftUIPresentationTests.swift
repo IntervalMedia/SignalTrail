@@ -2,6 +2,13 @@ import XCTest
 @testable import SignalTrail
 
 final class SwiftUIPresentationTests: XCTestCase {
+    func testSessionsDeepLinkRejectsUnexpectedRoutes() {
+        XCTAssertTrue(AppRoute.isSessionsURL(URL(string: "signaltrail://sessions")!))
+        XCTAssertTrue(AppRoute.isSessionsURL(URL(string: "SIGNALTRAIL://SESSIONS")!))
+        XCTAssertFalse(AppRoute.isSessionsURL(URL(string: "signaltrail://settings")!))
+        XCTAssertFalse(AppRoute.isSessionsURL(URL(string: "https://example.com/sessions")!))
+    }
+
     func testHunterReadingExpiresAtFiveSeconds() {
         let now = Date(timeIntervalSince1970: 100)
         XCTAssertEqual(HunterReading(rssi: -52, lastSeen: now.addingTimeInterval(-4.9), now: now).rssi, -52)
