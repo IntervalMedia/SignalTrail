@@ -4,6 +4,22 @@ import XCTest
 @testable import SignalTrail
 
 final class BackgroundGATTProbeTests: XCTestCase {
+    func testAutomaticRetentionSettingDefaultsOffAndDecodesLegacyPayload() throws {
+        XCTAssertEqual(AppSettings.default.automaticRetentionDays, 0)
+        let legacy = try JSONDecoder().decode(
+            AppSettings.self,
+            from: Data(#"{ "activeScanDuration": 120 }"#.utf8)
+        )
+        XCTAssertEqual(legacy.automaticRetentionDays, 0)
+    }
+
+    func testAutomaticRetentionSettingRoundTrips() throws {
+        var settings = AppSettings.default
+        settings.automaticRetentionDays = 90
+        let data = try JSONEncoder().encode(settings)
+        let decoded = try JSONDecoder().decode(AppSettings.self, from: data)
+        XCTAssertEqual(decoded.automaticRetentionDays, 90)
+    }
     // MARK: - Settings Persistence & Backward Compatibility
 
     func testAppSettingsDefaultHasAutomaticGATTEnrichmentEnabled() {

@@ -161,11 +161,11 @@ See [`ARCHITECTURE.md`](ARCHITECTURE.md) for responsibilities, data flow, comple
 
 ## Current improvement backlog
 
-- [ ] TODO: Move all `LocalStore` file I/O behind a serial worker or actor so large-session recovery, exports, and metadata reads cannot block the main thread.
-- [ ] TODO: Introduce repository and scanner protocols throughout `AppEnvironment` so view models and UI flows can use deterministic fakes.
-- [ ] TODO: Add UI tests for onboarding, permission states, active-scan alert edits, session replay, and replay-device rediscovery.
+- [x] TODO: Move session recovery and metadata/detection reads behind a dedicated persistence queue and keep device writes on their utility queue.
+- [x] TODO: Introduce repository and notification protocols at composition boundaries and keep scanner coordination behind `BluetoothScanning`.
+- [ ] TODO: Add deterministic UI automation coverage for onboarding, permission states, active-scan alert edits, session replay, and replay-device rediscovery.
 - [ ] TODO: Add physical-device regression coverage for simultaneous GATT observers, connection cancellation, notification subscriptions, and replay reconnection.
-- [ ] TODO: Add a configurable automatic session-retention policy.
+- [x] TODO: Add a configurable automatic session-retention policy with 30-day, 90-day, one-year, and never options.
 - [ ] TODO: Move session indexing and cross-session queries to SQLite/GRDB when real-world data volumes exceed the JSONL design envelope.
 - [ ] TODO: Persist storage diagnostics across launches and add recovery actions.
 - [ ] TODO: Localize user-facing strings and add accessibility audits for VoiceOver, Dynamic Type, and sufficient contrast.

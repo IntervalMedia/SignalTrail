@@ -142,6 +142,16 @@ struct SettingsScreen: View {
             durationPicker("Pause between bursts", keyPath: \.recordingPauseDuration, options: [5, 10, 12, 15, 30, 60])
             Toggle("Automatic GATT enrichment", isOn: binding(\.isRecordingGATTEnrichmentEnabled))
             Toggle("Keep screen awake", isOn: binding(\.keepScreenAwakeDuringRecording))
+            Picker("Automatic session retention", selection: binding(\.automaticRetentionDays)) {
+                Text("Never").tag(0)
+                Text("30 days").tag(30)
+                Text("90 days").tag(90)
+                Text("1 year").tag(365)
+            }
+            .pickerStyle(.menu)
+            .onChange(of: model.settings.automaticRetentionDays) { _ in
+                environment.applyAutomaticRetention()
+            }
         } header: { Label("Recorded sessions", systemImage: "map") }
         footer: {
             Text("Short bursts and pauses reduce battery and storage use. Automatic enrichment connects to available devices to record standard identity and battery information.")

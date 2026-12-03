@@ -19,6 +19,17 @@ protocol PeripheralConnectionDelegate: AnyObject {
 }
 
 protocol BluetoothScanning: AnyObject {
+    var delegate: BluetoothScannerDelegate? { get set }
+    var state: CBManagerState { get }
+    var isReady: Bool { get }
+    var isScanning: Bool { get }
+    func startScanning(allowDuplicates: Bool = true)
+    func stopScanning()
+    func cachePeripheral(_ peripheral: CBPeripheral)
+    func trimCachedPeripherals(to identifiers: Set<UUID>)
+    func clearCachedPeripherals()
+    func addObserver(_ observer: BluetoothScannerDelegate)
+    func removeObserver(_ observer: BluetoothScannerDelegate)
     func connect(_ peripheral: CBPeripheral, delegate: PeripheralConnectionDelegate)
     func disconnect(_ peripheral: CBPeripheral)
     func peripheral(for identifier: UUID) -> CBPeripheral?
